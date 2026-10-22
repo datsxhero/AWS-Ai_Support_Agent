@@ -1,0 +1,48 @@
+[
+  {
+    "name": "initiate_refund",
+    "description": "Create a simulated refund for an order.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "description": "The ID of the order to refund."
+        },
+        "amount": {
+          "type": "number",
+          "description": "The refund amount. Defaults to 0 if omitted."
+        }
+      },
+      "required": ["order_id"]
+    }
+  },
+  {
+    "name": "check_refund_status",
+    "description": "Check the status of an existing refund.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "refund_id": {
+          "type": "string",
+          "description": "The ID of the refund to check."
+        }
+      },
+      "required": ["refund_id"]
+    }
+  },
+  {
+    "name": "get_return_label",
+    "description": "Generate a simulated prepaid return shipping label.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "description": "The ID of the order being returned."
+        }
+      },
+      "required": ["order_id"]
+    }
+  }
+]

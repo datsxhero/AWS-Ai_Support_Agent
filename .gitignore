@@ -1,0 +1,29 @@
+.env
+.venv/
+.git/
+__pycache__/
+*.pyc
+*.bak
+*.backup
+*.before_loyalty_fix
+.bedrock_agentcore/
+.bedrock_agentcore.yaml
+.bedrock_agentcore.yaml.bak
+Project_starter.zip
+*-output.txt
+iam get-role *
+sts get-caller-identity
+--generate-cli-skeleton
+--no-cli-pager
+--output
+--query
+--region
+--role-name
+--stack-name
+ScreenShot/
+agentcore/
+.dockerignore
+gateway-target-policy.json
+gateway-trust-policy.json
+order-tracker-target.json
+refund-processor-target.json
