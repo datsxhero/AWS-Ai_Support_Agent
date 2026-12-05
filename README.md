@@ -1,323 +1,237 @@
-# Project: Building a Production-Grade Customer Support AI Agent with Amazon Bedrock AgentCore
+# AI-Powered Customer Support Agent
 
-**Udacity — AWS AI Engineering Nanodegree — Course 2**
+**Udacity AWS AI Engineering Nanodegree — Project 2**
 
----
+[English](README.md) | [繁體中文](README_zh-TW.md)
 
-## Overview
+An AI-powered customer support agent built with **Amazon Bedrock AgentCore** and the **Strands Agents SDK**. The project integrates external tools, retrieval-augmented generation (RAG), persistent memory, code execution, and web browsing to support multi-turn customer service conversations.
 
-In this project you will build a fully functional, production-ready AI customer support agent for a fictional Amazon store. Starting from a simple local chatbot, you will progressively add cloud infrastructure, external tool integration, a knowledge base, persistent memory, a code interpreter, and a browser — finishing with a deployable agent that can handle real customer inquiries end-to-end.
-
-By the end of the project your agent will be able to:
-
-- Answer questions about products, return policies, and loyalty rewards using Retrieval-Augmented Generation (RAG)
-- Look up order status and process refunds by calling Lambda functions through the AgentCore Gateway
-- Remember customer preferences and conversation history across multiple sessions
-- Calculate exact loyalty discounts using a secure code sandbox
-- Navigate websites to fetch live information
+This project was completed as part of the Udacity AWS AI Engineering Nanodegree. It is based on Udacity-provided starter code, with my own implementation, modifications, and debugging.
 
 ---
 
-## Learning Objectives
+## 1. Project Overview
 
-After completing this project you will be able to:
+The goal of this project is to build an intelligent customer support agent for a fictional e-commerce platform.
 
-1. Deploy an AI agent to Amazon Bedrock AgentCore
-2. Wire up external Lambda tools via the AgentCore Gateway using the Model Context Protocol (MCP)
-3. Implement RAG with a Bedrock Knowledge Base
-4. Add short-term (session) and long-term (cross-session) memory using AgentCore Memory
-5. Use the AgentCore Code Interpreter for precise computation
-6. Integrate the AgentCore Browser tool for live web access
-7. Monitor and observe agent behaviour with Amazon CloudWatch
+Instead of relying only on a language model's generated responses, the agent connects to external services and data sources to perform customer support tasks.
+
+### Key Features
+
+| Feature | Description | AWS Service / Technology |
+|---|---|---|
+| Order Tracking | Retrieve order and shipping information | AWS Lambda, AgentCore Gateway |
+| Refund Processing | Submit refund requests through backend tools | AWS Lambda, AgentCore Gateway |
+| Product & Policy Q&A | Retrieve relevant product and policy information | Amazon Bedrock Knowledge Bases, RAG |
+| Cross-Session Memory | Retain customer information and preferences across sessions | Amazon Bedrock AgentCore Memory |
+| Loyalty Discount Calculation | Execute discount calculations in a code sandbox | AgentCore Code Interpreter |
+| Web Browsing | Access live web content through a browser tool | AgentCore Browser |
+
+## 2. Architecture
+
+The agent uses Strands Agents SDK as its orchestration layer and Amazon Bedrock AgentCore as its runtime and tool-integration environment.
+
+```mermaid
+flowchart TB
+    U[Customer] --> R[AgentCore Runtime]
+    R --> A[Strands Agent]
+
+    A --> G[AgentCore Gateway]
+    G --> L1[Order Tracker Lambda]
+    G --> L2[Refund Processor Lambda]
+
+    A --> K[Knowledge Base Retrieval]
+    K --> KB[Amazon Bedrock Knowledge Base]
+
+    A --> M[AgentCore Memory]
+    A --> CI[Code Interpreter]
+    A --> B[AgentCore Browser]
+
+    L1 --> AP[Order Tracking API]
+    L2 --> AP
+```
+
+### Architecture Components
+
+- **AgentCore Runtime:** Hosts the deployed customer support agent.
+- **Strands Agents SDK:** Coordinates the agent's reasoning, tools, and conversation flow.
+- **AgentCore Gateway:** Exposes external backend functions through MCP.
+- **AWS Lambda:** Provides order tracking and refund-processing functions.
+- **Amazon Bedrock Knowledge Bases:** Supplies product and policy information through retrieval.
+- **AgentCore Memory:** Supports customer context retrieval and cross-session memory.
+- **AgentCore Code Interpreter:** Executes loyalty discount calculations in a sandbox.
+- **AgentCore Browser:** Enables web browsing and retrieval of live web information.
+
+## 3. Technology Stack
+
+| Category | Technology |
+|---|---|
+| Language | Python |
+| Agent Framework | Strands Agents SDK |
+| AI Model | Amazon Nova 2 Lite |
+| Agent Runtime | Amazon Bedrock AgentCore Runtime |
+| Tool Integration | AgentCore Gateway, Model Context Protocol (MCP) |
+| Serverless Functions | AWS Lambda |
+| API Integration | Amazon API Gateway |
+| Knowledge Retrieval | Amazon Bedrock Knowledge Bases |
+| Memory | Amazon Bedrock AgentCore Memory |
+| Code Execution | AgentCore Code Interpreter |
+| Web Access | AgentCore Browser |
+| Cloud Monitoring | Amazon CloudWatch |
+| Dependency Management | uv |
+
+## 4. Implementation Highlights
+
+### 4.1 Agent Initialization and Runtime
+
+Implemented the agent entry point using `BedrockAgentCoreApp` and `@app.entrypoint`, integrating the Strands Agent with the Bedrock model and AgentCore services.
+
+### 4.2 External Tools through MCP Gateway
+
+Integrated backend Lambda functions through AgentCore Gateway using `MCPClient` and `streamable_http_client`.
+
+The agent can access external tools for:
+- Retrieving order information.
+- Processing refund requests.
+
+### 4.3 Retrieval-Augmented Generation (RAG)
+
+Implemented `search_knowledge_base` using the Amazon Bedrock Knowledge Base Retrieve API.
+
+Retrieved information provides context for answering product-related and policy-related questions.
+
+### 4.4 Cross-Session Memory
+
+Implemented a custom `MemoryHook` to manage customer context.
+
+The memory workflow includes:
+- Retrieving customer information from memory namespaces.
+- Adding relevant context to incoming conversations.
+- Saving completed customer interactions for future sessions.
+
+This allows the agent to retain information such as customer names and communication preferences across separate sessions.
+
+### 4.5 Loyalty Discount Calculation
+
+Implemented `calculate_loyalty_discount` to execute discount calculations through AgentCore Code Interpreter.
+
+The calculation considers loyalty points, membership tier, order total, and product category.
+
+A fallback calculation path is also included for situations where Code Interpreter is unavailable.
+
+**Example test case:**
+
+| Item | Result |
+|---|---:|
+| Membership Tier | Gold |
+| Order Total | $150 |
+| Loyalty Points Before Redemption | 4,250 |
+| Points Redeemed | 4,000 |
+| Tier Discount | $11 |
+| Final Total | $99 |
+| Remaining Points | 349 |
+
+The fallback path applies the tier discount without redeeming points, resulting in a $135 total for this test case.
+
+### 4.6 Browser Integration
+
+Integrated AgentCore Browser to allow the agent to retrieve information from live websites rather than relying exclusively on pre-existing knowledge.
+
+## 5. Functional Testing
+
+The project covers six core customer support scenarios.
+
+| Test Scenario | What It Validates |
+|---|---|
+| Order Tracking | Retrieval of order and shipping information |
+| Refund Processing | Backend refund request workflow |
+| Knowledge Base (RAG) | Retrieval of product and policy information |
+| Cross-Session Memory | Recall of customer information across separate sessions |
+| Loyalty Discount | Discount calculation and fallback behavior |
+| Browser | Live web browsing capability |
+
+### Selected Test Results
+
+- **Refund Processing:** Corrected refund amount of $139.99 for the tested order.
+- **Cross-Session Memory:** Tested recall of customer identity and communication preferences across separate sessions.
+- **Loyalty Discount:** Local tests passed for both the normal calculation path and the fallback calculation path.
+
+These results represent project test cases, not a guarantee of production-level accuracy or availability.
+
+## 6. Engineering Challenges and Lessons Learned
+
+During implementation and deployment, several engineering challenges required investigation and troubleshooting.
+
+### AgentCore Runtime and Deployment
+- Worked through runtime configuration and deployment issues.
+- Investigated differences between the legacy Starter Toolkit and the newer AgentCore CLI.
+- Resolved environment and dependency compatibility issues during development.
+
+### Gateway and Tool Integration
+- Configured Gateway access to backend Lambda functions.
+- Investigated IAM permissions and tool invocation behavior.
+- Verified backend behavior rather than relying only on the agent's natural-language response.
+
+### Cross-Session Memory
+- Worked with customer identifiers, session identifiers, and memory namespaces.
+- Investigated how customer context is retrieved and retained across separate sessions.
+
+### Reliable Business Logic
+- Implemented a fallback path for loyalty discount calculations.
+- Used local tests to validate calculation behavior under different execution conditions.
+
+These experiences reinforced the importance of backend validation, access control, state management, and reliable tool integration in AI agent development.
+
+## 7. Project Structure
+
+The repository contains the agent implementation, configuration, supporting data, and Lambda functions.
+
+```text
+AWS-Ai_Support_Agent/
+├── README.md
+├── README_zh-TW.md
+├── main.py
+├── pyproject.toml
+├── product_catalog.txt
+└── lambda/
+    ├── order_tracker.py
+    └── refund_processor.py
+```
+
+*The structure above highlights the main project components; additional supporting files may be present in the repository.*
+
+## 8. My Contributions
+
+This project was completed using Udacity-provided starter code and project infrastructure.
+
+My work focused on implementing and extending the customer support agent, integrating AWS services, and troubleshooting the deployment and execution workflow.
+
+Key areas of implementation and engineering work include:
+
+- Implementing the Strands-based agent entry point.
+- Integrating Gateway tools through MCP.
+- Implementing Knowledge Base retrieval.
+- Developing cross-session customer memory handling.
+- Implementing loyalty discount calculation and fallback behavior.
+- Integrating AgentCore Browser.
+- Troubleshooting IAM permissions, runtime deployment, and service integration.
+- Testing the customer support workflows and validating backend behavior.
+
+The project was not developed entirely from scratch; the distinction between provided starter components and my own implementation is acknowledged.
+
+## 9. Disclaimer
+
+This project was completed as part of the **Udacity AWS AI Engineering Nanodegree**.
+
+The implementation is based on Udacity-provided starter code and learning materials, with my own modifications, implementation work, and troubleshooting.
+
+The project is intended for educational and portfolio demonstration purposes. It is not a production-certified customer support system.
 
 ---
 
-## Prerequisites
-
-### AWS Account
-
-- An active AWS account with permission to create and manage:
-  - IAM roles and policies
-  - Lambda functions
-  - API Gateway REST APIs
-  - Amazon Bedrock Knowledge Bases (with S3 and OpenSearch access)
-  - Amazon Bedrock AgentCore resources (Runtime, Gateway, Memory)
-  - Amazon CloudWatch
-- All resources should be created in **us-east-1** (N. Virginia) unless stated otherwise.
-
-### Local Development Environment
-
-| Tool | Version |
-|------|---------|
-| Python | 3.14+ |
-| [uv](https://docs.astral.sh/uv/) | Latest |
-| AWS CLI | v2 |
-| AgentCore CLI (`agentcore`) | Installed via the starter-toolkit |
-| Node.js (for MCP Inspector) | 18+ |
-
-### Model Access
-
-Enable the following models in the Amazon Bedrock console under **Model access**:
-
-- **Amazon Nova Lite** (`amazon.nova-lite-v1:0`)
-
----
-
-## Project Structure
-
-```
-project/
-├── INSTRUCTIONS.md          ← this file
-├── RUBRIC.md                ← grading criteria
-├── starter/
-│   ├── main.py              ← your starting point (fill in the TODOs)
-│   └── lambda/
-│       ├── order_tracker.py     ← provided; deploy as-is
-│       └── refund_processor.py  ← provided; deploy as-is
-└── solution/                ← reference implementation (do not copy)
-    ├── main.py
-    ├── product_catalog.txt
-    ├── pyproject.toml
-    ├── lambda/
-    │   ├── order_tracker.py
-    │   ├── refund_processor.py
-    │   └── lambda_schema       ← JSON schema for Gateway tool registration
-    └── step-by-step/           ← one file per build step (for reference)
-```
-
----
-
-## Part 1 — AWS Infrastructure Setup
-
-Complete these steps **before** writing any agent code.
-
-### Step 1.1 — Project Initialisation
-
-```bash
-# Create a new Python project managed by uv
-uv init customer-support-agent
-cd customer-support-agent
-
-# Install core dependencies
-uv add strands-agents strands-agents-tools
-uv add bedrock-agentcore bedrock-agentcore-starter-toolkit
-```
-
-### Step 1.2 — Deploy the Lambda Functions
-
-The two Lambda functions (`order_tracker.py` and `refund_processor.py`) are provided in `starter/lambda/`. Deploy them to AWS Lambda before proceeding.
-
-1. In the AWS Lambda console, create two new functions (Python 3.12 runtime):
-   - `order-tracker`
-   - `refund-processor`
-2. Paste the contents of each file into the inline code editor (or zip and upload).
-3. Attach an execution role with basic Lambda permissions (CloudWatch Logs).
-4. Note the ARN of each function — you will need them in the next step.
-
-### Step 1.3 — Set Up the AgentCore Gateway
-
-The Gateway exposes your Lambda functions as MCP tools that the agent can call.
-
-1. Open the **Amazon Bedrock** console → **AgentCore** → **Gateways**.
-2. Create a new Gateway named `CustomerSupportGateway`.
-3. Add two **Lambda targets**:
-
-   | Target Name | Lambda Function | Integration |
-   |---|---|---|
-   | `order_tracker` | `order-tracker` | API Gateway REST proxy |
-   | `refund_processor` | `refund-processor` | Direct Lambda invocation |
-
-4. For `order_tracker`, configure API Gateway routes:
-   - `GET /orders/{order_id}`
-   - `GET /customers/{customer_id}/orders`
-   - `GET /customers/{customer_id}`
-
-5. For `refund_processor`, import the tool schema from `solution/lambda/lambda_schema`.
-
-6. Copy the **Gateway URL** (ends with `/mcp`) — paste it into `GATEWAY_URL` in your `main.py`.
-
-**Verify with MCP Inspector:**
-```bash
-npx @modelcontextprotocol/inspector
-# Connect to your Gateway URL and confirm all tools are listed.
-```
-
-### Step 1.4 — Create the Knowledge Base
-
-1. Upload `solution/product_catalog.txt` to an **S3 bucket** in your account.
-2. In the Bedrock console → **Knowledge Bases**, create a new Knowledge Base:
-   - Name: `CustomerSupportKB`
-   - Data source: the S3 bucket from above
-   - Embeddings model: Amazon Titan Embeddings v2
-   - Vector store: Amazon OpenSearch Serverless (auto-created)
-3. **Sync** the data source.
-4. Copy the **Knowledge Base ID** — paste it into `KB_ID` in your `main.py`.
-
-**Verify:**
-```bash
-# In the console, use the Knowledge Base "Test" tab
-# Query: "What is the return policy for electronics?"
-# Expected: 15-day return window for electronics
-```
-
-### Step 1.5 — Create the AgentCore Memory Resource
-
-1. In the Bedrock console → **AgentCore** → **Memory**, create a new Memory resource:
-   - Name: `CustomerSupportMemory`
-2. Add two **Memory Strategies**:
-
-   | Strategy | Name | Namespace |
-   |---|---|---|
-   | Semantic extraction | `customer_facts` | `cs_agent/{actorId}/facts` |
-   | User preference | `customer_preferences` | `cs_agent/{actorId}/preferences` |
-
-3. Copy the **Memory ID** — paste it into `MEMORY_ID` in your `main.py`.
-
----
-
-## Part 2 — Building the Agent
-
-Open `starter/main.py`. It contains scaffolding and `# TODO` comments marking every section you need to implement. Work through the TODOs in order.
-
-The step-by-step reference files in `solution/step-by-step/` show the state of the code after each section is complete — consult them if you get stuck, but try to implement each section yourself first.
-
-### Section 1 — Configuration and Initialisation
-
-Fill in your resource IDs and set up:
-- `BedrockAgentCoreApp`
-- `BedrockModel` with Amazon Nova Lite
-- `MemoryClient` and `boto3` Bedrock runtime client
-
-### Section 2 — Knowledge Base Tool
-
-Implement `search_knowledge_base(query)`:
-- Call the Bedrock Knowledge Base Retrieve API
-- Join result chunks with `"\n---\n"`
-
-**Test:**
-```bash
-agentcore invoke '{"prompt": "Is the Kindle Paperwhite waterproof?"}'
-# Expected: mention of IPX8 rating
-```
-
-### Section 3 — Long-Term Memory Hook
-
-Implement `MemoryHook` with two methods:
-- `retrieve_customer_context` — query all memory namespaces and prepend results to the user message
-- `save_support_interaction` — save the completed (user, assistant) turn after each response
-
-### Section 4 — Loyalty Discount Tool (Code Interpreter)
-
-Implement `calculate_loyalty_discount(loyalty_points, tier, order_total, product_category)`:
-- Build a Python code string containing the discount logic
-- Execute it with `code_session()` and return the JSON result
-- Include a fallback for when the Code Interpreter is unavailable
-
-**Test:**
-```bash
-agentcore invoke '{"prompt": "I am a Gold member with 4250 points. Calculate my discount on a $150 order.", "customer_id": "CUST-123", "session_id": "s1"}'
-```
-
-### Section 5 — Main Entrypoint
-
-Implement the `invoke(payload, context)` function:
-- Extract `prompt`, `customer_id`, and `session_id` from the payload
-- Instantiate `MemoryHook` and `AgentCoreBrowser`
-- Connect to the Gateway via `MCPClient` and load gateway tools
-- Build the `Agent` with all tools and hooks and return its response
-
-### Section 6 — Deploy to AgentCore
-
-```bash
-# Configure the AgentCore CLI (first time only)
-agentcore configure
-
-# Deploy the agent
-agentcore deploy
-
-# Invoke the deployed agent
-agentcore invoke '{"prompt": "Hello, what can you help me with?", "customer_id": "CUST-123", "session_id": "test-1"}'
-```
-
----
-
-## Part 3 — Functional Testing
-
-Run the following test scenarios and verify the expected behaviour. Include screenshots or copy the terminal output in your submission.
-
-### Test 1 — Order Tracking
-
-```bash
-agentcore invoke '{"prompt": "Can you track order ORD-001?", "customer_id": "CUST-123", "session_id": "t1"}'
-# Expected: shipping status, tracking number TRK987654321, carrier UPS, estimated delivery
-```
-
-### Test 2 — Refund Processing
-
-```bash
-agentcore invoke '{"prompt": "I want to return my Kindle Paperwhite (ORD-002). Please initiate a refund.", "customer_id": "CUST-123", "session_id": "t2"}'
-# Expected: refund ID, APPROVED status, 3-5 business days message
-```
-
-### Test 3 — Knowledge Base (RAG)
-
-```bash
-agentcore invoke '{"prompt": "What are the benefits of the Platinum loyalty tier?", "customer_id": "CUST-123", "session_id": "t3"}'
-# Expected: free same-day shipping, 15% discount, priority support
-```
-
-### Test 4 — Memory (Long-Term)
-
-```bash
-# Session A — introduce yourself
-agentcore invoke '{"prompt": "Hi, I am Jane. I prefer concise responses.", "customer_id": "CUST-123", "session_id": "s-A"}'
-
-# Session B (new session) — verify recall
-agentcore invoke '{"prompt": "Do you remember my name and communication preference?", "customer_id": "CUST-123", "session_id": "s-B"}'
-# Expected: agent recalls "Jane" and "concise responses"
-```
-
-### Test 5 — Loyalty Discount Calculation
-
-```bash
-agentcore invoke '{"prompt": "I am a Gold member with 4250 points. Calculate my discount on a $150 standard order.", "customer_id": "CUST-123", "session_id": "t5"}'
-# Expected: points redeemed, tier discount 10%, final total, remaining points
-```
-
-### Test 6 — Browser Tool
-
-```bash
-agentcore invoke '{"prompt": "Go to https://www.amazon.com and tell me the page title.", "customer_id": "CUST-123", "session_id": "t6"}'
-# Expected: page title retrieved from live Amazon.com
-```
-
----
-
-## Part 4 — CloudWatch Monitoring
-
-1. In the AWS console, navigate to **CloudWatch** → **Log Groups**.
-2. Find the log group for your AgentCore Runtime (named after your deployment).
-3. Create a **metric filter** on `ERROR` log entries.
-4. Create a **CloudWatch Alarm** that triggers when the error count exceeds 5 in a 5-minute window.
-5. Take a screenshot of the alarm configuration and include it in your submission.
-
----
-
-## Submission Checklist
-
-- [ ] `main.py` with all TODOs completed
-- [ ] Screenshots or terminal output for all 6 test scenarios
-- [ ] Screenshot of the CloudWatch alarm configuration
-- [ ] Brief written reflection (200–400 words) covering:
-  - One design decision you made and why
-  - One challenge you encountered and how you solved it
-  - How you would extend this agent for a production environment
-
----
-
-## Helpful References
+## References
 
 - [Amazon Bedrock AgentCore Documentation](https://docs.aws.amazon.com/bedrock/latest/userguide/agentcore.html)
-- [Strands Agents Documentation](https://strandsagents.com)
-- [MCP Inspector](https://github.com/modelcontextprotocol/inspector)
-- [uv Package Manager](https://docs.astral.sh/uv/)
+- [Strands Agents Documentation](https://strandsagents.com/)
+- [Model Context Protocol](https://modelcontextprotocol.io/)
+- [AWS Lambda Documentation](https://docs.aws.amazon.com/lambda/)
